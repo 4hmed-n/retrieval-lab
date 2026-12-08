@@ -1,8 +1,8 @@
 """Deterministic text tokenisation shared by the lexical retrievers.
 
-The tokenizer is deliberately boring: it lowercases, extracts maximal runs of
-Unicode word characters (letters and digits, no underscore) and optionally drops
-stop words.  No stemming is applied because the retrieval quality of the lexical
+The tokenizer is deliberately boring: it lowercases and extracts maximal runs of
+Unicode word characters (letters and digits, so the underscore is a separator
+too).  No stemming is applied because the retrieval quality of the lexical
 baselines should not depend on a hand-rolled stemmer.
 """
 
