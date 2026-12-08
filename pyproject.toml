@@ -1,0 +1,112 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "retrieval-lab"
+version = "0.1.0"
+description = "Implement and benchmark retrieval methods (BM25, TF-IDF, dense, hybrid RRF) from scratch with numpy."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "retrieval-lab contributors" }]
+keywords = ["information-retrieval", "bm25", "tfidf", "hnsw", "ivf", "ndcg", "rrf"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.26",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dense = ["sentence-transformers>=2.2"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pyyaml>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/retrieval-lab/retrieval-lab"
+Source = "https://github.com/retrieval-lab/retrieval-lab"
+
+[project.scripts]
+retrieval-lab = "retrieval_lab.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/retrieval_lab"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # bugbear
+    "C4",   # comprehensions
+    "UP",   # pyupgrade
+    "N",    # pep8-naming
+    "SIM",  # simplify
+    "ANN",  # flake8-annotations
+    "ARG",  # flake8-unused-arguments
+    "PT",   # flake8-pytest-style
+    "TID",  # flake8-tidy-imports
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "ANN401",  # `Any` is allowed where it is genuinely the right type
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["typer", "typer.testing"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["retrieval_lab"]
+branch = true
+omit = [
+    "*/retrieval_lab/extras/*",
+]
+
+[tool.coverage.report]
+fail_under = 86
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+    "\\.\\.\\.",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

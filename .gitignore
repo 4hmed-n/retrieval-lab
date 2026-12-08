@@ -1,0 +1,49 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.venv/
+venv/
+ENV/
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Tooling caches and reports
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+
+# Downloaded datasets and model weights (never committed)
+data/downloads/
+data/**/*.zip
+*.zip
+*.tar.gz
+*.safetensors
+*.bin
+*.onnx
+*.pt
+
+# Built index artifacts
+index/
+indexes/
+.retrieval-lab/
+*.npz
+*.npy
+*.pkl
+*.pickle
+*.joblib
+
+# Secrets
+.env
+.env.*
