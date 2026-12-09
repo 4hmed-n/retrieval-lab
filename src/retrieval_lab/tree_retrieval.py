@@ -47,7 +47,10 @@ export function buildTree(documents: Document[], config: TreeConfig = DEFAULT_TR
     if (!groups.has(firstChar)) {
       groups.set(firstChar, []);
     }
-    groups.get(firstChar)!.push(doc);
+    const group = groups.get(firstChar);
+    if (group) {
+      group.push(doc);
+    }
   }
 
   // create child nodes
