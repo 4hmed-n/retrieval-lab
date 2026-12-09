@@ -3,21 +3,222 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>retrieval-lab Web UI</title>
+  <title>retrieval-lab - Modern Search</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; }
-    .container { max-width: 1200px; margin: 0 auto; }
-    h1 { color: #3b82f6; margin-bottom: 20px; }
-    .search-box { background: #1e293b; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
-    input[type="text"] { width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 6px; background: #0f172a; color: #e2e8f0; font-size: 16px; }
-    button { background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 16px; margin-top: 12px; }
-    button:hover { background: #2563eb; }
-    .results { background: #1e293b; padding: 20px; border-radius: 8px; }
-    .result-item { padding: 12px; border-bottom: 1px solid #334155; }
-    .result-item:last-child { border-bottom: none; }
-    .score { color: #3b82f6; font-weight: bold; }
-    .status { color: #94a3b8; font-size: 14px; margin-top: 12px; }
+    /* 2025 modern design - green/teal theme for search */
+    :root {
+      --bg: #0a0e27;
+      --surface: rgba(30, 35, 60, 0.8);
+      --surface-solid: #1e2340;
+      --text: #e0e7ff;
+      --text-secondary: #94a3b8;
+      --border: rgba(148, 163, 184, 0.1);
+      --border-solid: #2d3560;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-gradient: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+      --accent-contrast: #ffffff;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+      --shadow-glow: 0 0 25px rgba(16, 185, 129, 0.4);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    h1 {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .search-box {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1px solid var(--border-solid);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+      transition: all var(--transition);
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--text-secondary);
+    }
+
+    button {
+      background: var(--accent-gradient);
+      color: var(--accent-contrast);
+      border: none;
+      padding: 14px 32px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      margin-top: 16px;
+      transition: all var(--transition);
+      box-shadow: var(--shadow-glow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+    }
+
+    button:active::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 35px rgba(16, 185, 129, 0.6);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .results {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow);
+      min-height: 200px;
+    }
+
+    .result-item {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-solid);
+      transition: all var(--transition);
+      animation: slideIn 0.3s var(--transition) both;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .result-item:hover {
+      background: rgba(16, 185, 129, 0.05);
+      border-radius: var(--radius);
+      padding-left: 20px;
+    }
+
+    .result-item:last-child {
+      border-bottom: none;
+    }
+
+    .score {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-text {
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .status {
+      color: var(--text-secondary);
+      font-size: 14px;
+      text-align: center;
+      padding: 32px 0;
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-solid);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-secondary);
+    }
+
+    /* selection */
+    ::selection {
+      background: rgba(16, 185, 129, 0.3);
+      color: var(--text);
+    }
   </style>
 </head>
 <body>
@@ -48,10 +249,10 @@
         const data = await response.json();
 
         if (data.results && data.results.length > 0) {
-          resultsDiv.innerHTML = data.results.map(r => `
-            <div class="result-item">
-              <div class="score">${(r.score * 100).toFixed(1)}%</div>
-              <div>${r.text}</div>
+          resultsDiv.innerHTML = data.results.map((r, i) => `
+            <div class="result-item" style="animation-delay: ${i * 0.05}s">
+              <div class="score">${(r.score * 100).toFixed(1)}% match</div>
+              <div class="result-text">${r.text}</div>
             </div>
           `).join('');
         } else {
