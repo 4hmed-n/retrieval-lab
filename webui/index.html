@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>retrieval-lab Web UI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 { color: #3b82f6; margin-bottom: 20px; }
+    .search-box { background: #1e293b; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    input[type="text"] { width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 6px; background: #0f172a; color: #e2e8f0; font-size: 16px; }
+    button { background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 16px; margin-top: 12px; }
+    button:hover { background: #2563eb; }
+    .results { background: #1e293b; padding: 20px; border-radius: 8px; }
+    .result-item { padding: 12px; border-bottom: 1px solid #334155; }
+    .result-item:last-child { border-bottom: none; }
+    .score { color: #3b82f6; font-weight: bold; }
+    .status { color: #94a3b8; font-size: 14px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔍 retrieval-lab</h1>
+    <div class="search-box">
+      <input type="text" id="query" placeholder="Enter your query..." />
+      <button onclick="search()">Search</button>
+    </div>
+    <div class="results" id="results">
+      <p class="status">Enter a query to search the corpus</p>
+    </div>
+  </div>
+  <script>
+    async function search() {
+      const query = document.getElementById('query').value;
+      if (!query) return;
+
+      const resultsDiv = document.getElementById('results');
+      resultsDiv.innerHTML = '<p class="status">Searching...</p>';
+
+      try {
+        const response = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+        const data = await response.json();
+
+        if (data.results && data.results.length > 0) {
+          resultsDiv.innerHTML = data.results.map(r => `
+            <div class="result-item">
+              <div class="score">${(r.score * 100).toFixed(1)}%</div>
+              <div>${r.text}</div>
+            </div>
+          `).join('');
+        } else {
+          resultsDiv.innerHTML = `<p class="status">${data.message || 'No results found'}</p>`;
+        }
+      } catch (error) {
+        resultsDiv.innerHTML = `<p class="status">Error: ${error.message}</p>`;
+      }
+    }
+
+    document.getElementById('query').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') search();
+    });
+  </script>
+</body>
+</html>
