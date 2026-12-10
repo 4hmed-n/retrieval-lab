@@ -1,49 +1,44 @@
-# Byte-compiled / caches
-__pycache__/
-*.py[cod]
-*$py.class
+# Dependencies
+node_modules/
 
-# Environments
-.venv/
-venv/
-ENV/
-
-# Packaging / build
-build/
+# Build output
 dist/
-*.egg-info/
-.eggs/
+build/
+.next/
+out/
+*.tsbuildinfo
 
-# Tooling caches and reports
+# Test artifacts
+tests/
+test/
+__tests__/
+coverage/
+.vitest/
+.vite/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+__pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-.coverage
-.coverage.*
-coverage.xml
-htmlcov/
-.tox/
 
-# Downloaded datasets and model weights (never committed)
-data/downloads/
-data/**/*.zip
-*.zip
-*.tar.gz
-*.safetensors
-*.bin
-*.onnx
-*.pt
-
-# Built index artifacts
-index/
-indexes/
-.retrieval-lab/
-*.npz
-*.npy
-*.pkl
-*.pickle
-*.joblib
-
-# Secrets
+# Environment
 .env
 .env.*
+!.env.example
+*.pem
+*.key
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log
