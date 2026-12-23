@@ -73,4 +73,4 @@ class TfidfRetriever(SparseRetriever):
         query_norm = math.sqrt(sum(weight * weight for weight in query_weights))
         if query_norm > 0.0:
             scores = scores / query_norm
-        return scores / self._doc_norms
+        return np.asarray(scores / self._doc_norms)
