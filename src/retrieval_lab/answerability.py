@@ -8,7 +8,6 @@ cannot answer (unanswerable queries). Reports refusal precision and recall.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
 
 from retrieval_lab.dataset import Query
 from retrieval_lab.retriever import Retriever, ScoredDoc
@@ -20,7 +19,7 @@ class AnswerabilityResult:
 
     query_id: str
     answerable: bool
-    retrieved: List[ScoredDoc]
+    retrieved: list[ScoredDoc]
     threshold: float
     max_score: float
     refused: bool
@@ -28,10 +27,10 @@ class AnswerabilityResult:
 
 def evaluate_answerability(
     retriever: Retriever,
-    queries: List[Query],
+    queries: list[Query],
     threshold: float,
     top_k: int = 10,
-) -> List[AnswerabilityResult]:
+) -> list[AnswerabilityResult]:
     """
     Evaluate answerability: does the retriever decline unanswerable queries?
 
@@ -46,7 +45,7 @@ def evaluate_answerability(
     Returns:
         List of AnswerabilityResult, one per query.
     """
-    results: List[AnswerabilityResult] = []
+    results: list[AnswerabilityResult] = []
 
     for query in queries:
         retrieved = retriever.search(query.text, k=top_k)
@@ -67,7 +66,7 @@ def evaluate_answerability(
     return results
 
 
-def compute_answerability_metrics(results: List[AnswerabilityResult]) -> dict[str, float]:
+def compute_answerability_metrics(results: list[AnswerabilityResult]) -> dict[str, float]:
     """
     Compute refusal precision and recall.
 

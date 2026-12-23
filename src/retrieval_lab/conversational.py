@@ -11,14 +11,15 @@ TODO: Add proper context window management
 TODO: Implement query rewriting based on conversation history
 """
 
-from typing import List, Dict, Optional
 from dataclasses import dataclass
+
+from retrieval_lab.self_correcting import RetrievalResult, SearchBackend
 
 
 @dataclass
 class ConversationTurn:
     query: str
-    results: List[str]
+    results: list[str]
     timestamp: float
 
 
@@ -32,12 +33,12 @@ class ConversationalSearch:
         results2 = search.search("what about deep learning?")  # understands context
     """
 
-    def __init__(self, retriever, max_history: int = 5):
+    def __init__(self, retriever: SearchBackend, max_history: int = 5) -> None:
         self.retriever = retriever
         self.max_history = max_history
-        self.history: List[ConversationTurn] = []
+        self.history: list[ConversationTurn] = []
 
-    def search(self, query: str, k: int = 10) -> List[str]:
+    def search(self, query: str, k: int = 10) -> list[RetrievalResult]:
         """
         Search with conversation context.
 
@@ -65,29 +66,30 @@ class ConversationalSearch:
 
         # Add to history
         import time
-        self.history.append(ConversationTurn(
-            query=query,
-            results=[r.doc_id for r in results],
-            timestamp=time.time()
-        ))
+
+        self.history.append(
+            ConversationTurn(
+                query=query, results=[r.doc_id for r in results], timestamp=time.time()
+            )
+        )
 
         # Trim history
         if len(self.history) > self.max_history:
-            self.history = self.history[-self.max_history:]
+            self.history = self.history[-self.max_history :] if self.max_history > 0 else []
 
         return results
 
-    def get_history(self) -> List[Dict]:
+    def get_history(self) -> list[dict[str, object]]:
         """Get conversation history."""
         return [
             {
-                'query': turn.query,
-                'num_results': len(turn.results),
-                'timestamp': turn.timestamp,
+                "query": turn.query,
+                "num_results": len(turn.results),
+                "timestamp": turn.timestamp,
             }
             for turn in self.history
         ]
 
-    def clear_history(self):
+    def clear_history(self) -> None:
         """Reset conversation."""
         self.history = []

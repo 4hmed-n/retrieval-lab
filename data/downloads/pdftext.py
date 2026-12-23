@@ -6,7 +6,8 @@ import re
 import sys
 import zlib
 
-data = open(sys.argv[1], "rb").read()
+with open(sys.argv[1], "rb") as source:
+    data = source.read()
 streams = []
 for match in re.finditer(rb"stream\r?\n(.*?)endstream", data, re.S):
     try:

@@ -10,9 +10,6 @@ TODO: Add GPU support for faster inference
 TODO: Cache embeddings for repeated queries
 """
 
-from typing import List, Tuple
-import numpy as np
-
 
 class SimpleNeuralRanker:
     """
@@ -25,12 +22,12 @@ class SimpleNeuralRanker:
     This implementation uses simple heuristics to simulate ranking.
     """
 
-    def __init__(self, model_name: str = "simple-similarity"):
+    def __init__(self, model_name: str = "simple-similarity") -> None:
         self.model_name = model_name
         # In production, load actual model here
         # self.model = CrossEncoder(model_name)
 
-    def rank(self, query: str, documents: List[str]) -> List[Tuple[int, float]]:
+    def rank(self, query: str, documents: list[str]) -> list[tuple[int, float]]:
         """
         Rank documents by relevance to query.
 
@@ -52,10 +49,7 @@ class SimpleNeuralRanker:
             intersection = query_words & doc_words
             union = query_words | doc_words
 
-            if len(union) == 0:
-                score = 0.0
-            else:
-                score = len(intersection) / len(union)
+            score = 0.0 if len(union) == 0 else len(intersection) / len(union)
 
             # Boost for exact phrase matches
             if query.lower() in doc.lower():
@@ -67,7 +61,7 @@ class SimpleNeuralRanker:
         scores.sort(key=lambda x: x[1], reverse=True)
         return scores
 
-    def rerank(self, query: str, candidates: List[Tuple[str, float]]) -> List[Tuple[str, float]]:
+    def rerank(self, query: str, candidates: list[tuple[str, float]]) -> list[tuple[str, float]]:
         """
         Rerank existing candidates using neural model.
 

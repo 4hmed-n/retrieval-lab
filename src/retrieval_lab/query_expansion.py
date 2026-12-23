@@ -9,13 +9,11 @@ TODO: Integrate with actual synonym database
 TODO: Add LLM-based query rewriting option
 """
 
-from typing import List, Dict
 import re
-
 
 # Simple synonym map for demo purposes
 # In production, use WordNet, ConceptNet, or LLM-based expansion
-SYNONYM_MAP: Dict[str, List[str]] = {
+SYNONYM_MAP: dict[str, list[str]] = {
     "car": ["automobile", "vehicle", "auto"],
     "fast": ["quick", "rapid", "speedy"],
     "big": ["large", "huge", "enormous"],
@@ -29,7 +27,7 @@ SYNONYM_MAP: Dict[str, List[str]] = {
 }
 
 
-def expand_query(query: str, max_expansions: int = 3) -> List[str]:
+def expand_query(query: str, max_expansions: int = 3) -> list[str]:
     """
     Expand a query with synonyms.
 
@@ -47,7 +45,7 @@ def expand_query(query: str, max_expansions: int = 3) -> List[str]:
     expandable_words = []
     for word in words:
         # Clean word
-        clean_word = re.sub(r'[^a-z0-9]', '', word)
+        clean_word = re.sub(r"[^a-z0-9]", "", word)
         if clean_word in SYNONYM_MAP:
             expandable_words.append((word, SYNONYM_MAP[clean_word]))
 
@@ -58,27 +56,27 @@ def expand_query(query: str, max_expansions: int = 3) -> List[str]:
             if new_query not in expanded_queries:
                 expanded_queries.append(new_query)
 
-    return expanded_queries[:max_expansions + 1]  # +1 for original
+    return expanded_queries[: max_expansions + 1]  # +1 for original
 
 
-def expand_with_weights(query: str) -> Dict[str, float]:
+def expand_with_weights(query: str) -> dict[str, float]:
     """
     Expand query with weights for each term.
 
     Returns dict of term -> weight where original terms have weight 1.0
     and expanded terms have lower weights.
     """
-    weights: Dict[str, float] = {}
+    weights: dict[str, float] = {}
 
     # Original terms get full weight
     for word in query.lower().split():
-        clean_word = re.sub(r'[^a-z0-9]', '', word)
+        clean_word = re.sub(r"[^a-z0-9]", "", word)
         weights[clean_word] = 1.0
 
     # Expanded terms get reduced weight
     words = query.lower().split()
     for word in words:
-        clean_word = re.sub(r'[^a-z0-9]', '', word)
+        clean_word = re.sub(r"[^a-z0-9]", "", word)
         if clean_word in SYNONYM_MAP:
             for synonym in SYNONYM_MAP[clean_word]:
                 if synonym not in weights:

@@ -11,7 +11,7 @@ SIGIR 2009.
 
 from __future__ import annotations
 
-from typing import List, Sequence
+from collections.abc import Sequence
 
 from retrieval_lab.retriever import Retriever, ScoredDoc
 
@@ -20,7 +20,7 @@ def reciprocal_rank_fusion(
     ranked_lists: Sequence[Sequence[str]],
     k: int = 60,
     top_k: int = 10,
-) -> List[str]:
+) -> list[str]:
     """
     Fuse multiple ranked lists using Reciprocal Rank Fusion.
 
@@ -49,16 +49,16 @@ class HybridRetriever:
         results = hybrid.search(query, k=10)
     """
 
-    def __init__(self, retrievers: List[Retriever], top_k: int = 10, rrf_k: int = 60):
+    def __init__(self, retrievers: list[Retriever], top_k: int = 10, rrf_k: int = 60) -> None:
         self.retrievers = retrievers
         self.top_k = top_k
         self.rrf_k = rrf_k
         self.name = "hybrid"
 
-    def search(self, query: str, k: int) -> List[ScoredDoc]:
+    def search(self, query: str, k: int) -> list[ScoredDoc]:
         # Get results from each retriever
-        ranked_lists: List[List[str]] = []
-        result_maps: List[dict[str, ScoredDoc]] = []
+        ranked_lists: list[list[str]] = []
+        result_maps: list[dict[str, ScoredDoc]] = []
 
         for retriever in self.retrievers:
             results = retriever.search(query, k=k * 3)  # Get more candidates
@@ -69,7 +69,7 @@ class HybridRetriever:
         fused_ids = reciprocal_rank_fusion(ranked_lists, k=self.rrf_k, top_k=k)
 
         # Build final results (use the first retriever's scores)
-        final_results: List[ScoredDoc] = []
+        final_results: list[ScoredDoc] = []
         for doc_id in fused_ids:
             if doc_id in result_maps[0]:
                 final_results.append(result_maps[0][doc_id])

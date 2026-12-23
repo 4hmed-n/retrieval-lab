@@ -18,7 +18,7 @@ BEIR_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/s
 DATA_DIR = Path(__file__).parent.parent / "data"
 
 
-def main():
+def main() -> None:
     DATA_DIR.mkdir(exist_ok=True)
     zip_path = DATA_DIR / "scifact.zip"
 

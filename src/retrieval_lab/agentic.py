@@ -13,9 +13,14 @@ TODO: Integrate with actual LLM for query reformulation
 TODO: Add tool selection logic
 """
 
-from typing import List, Dict, Optional
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from enum import Enum
+from typing import TypedDict
+
+
+class Hit(TypedDict):
+    doc_id: str
+    score: float
 
 
 class RetrievalDecision(Enum):
@@ -29,7 +34,7 @@ class RetrievalDecision(Enum):
 class AgentStep:
     decision: RetrievalDecision
     query: str
-    results: List[str]
+    results: list[Hit]
     reasoning: str
 
 
@@ -41,11 +46,12 @@ class AgenticRetriever:
     and combine results intelligently.
     """
 
-    def __init__(self, retrievers: Dict[str, object], max_steps: int = 3):
+    def __init__(self, retrievers: dict[str, object], max_steps: int = 3) -> None:
         self.retrievers = retrievers
         self.max_steps = max_steps
+        self.steps: list[AgentStep] = []
 
-    def retrieve(self, query: str, k: int = 10) -> List[Dict]:
+    def retrieve(self, query: str, k: int = 10) -> list[Hit]:
         """
         Perform agentic retrieval.
 
@@ -55,45 +61,51 @@ class AgenticRetriever:
         3. Try different retriever
         4. Combine results
         """
-        steps: List[AgentStep] = []
-        all_results = []
+        steps: list[AgentStep] = []
+        self.steps = steps
+        if k <= 0 or self.max_steps <= 0:
+            return []
 
         # Step 1: Initial retrieval
         step1_results = self._simple_retrieve(query, k)
-        steps.append(AgentStep(
-            decision=RetrievalDecision.RETRIEVE,
-            query=query,
-            results=step1_results,
-            reasoning="Initial retrieval attempt"
-        ))
+        steps.append(
+            AgentStep(
+                decision=RetrievalDecision.RETRIEVE,
+                query=query,
+                results=step1_results,
+                reasoning="Initial retrieval attempt",
+            )
+        )
 
         # Check if results are good enough (simple heuristic)
-        if len(step1_results) >= k:
+        if len(step1_results) >= k or self.max_steps == 1:
             return step1_results
 
         # Step 2: Try reformulation
         reformulated = self._reformulate_query(query)
         step2_results = self._simple_retrieve(reformulated, k)
-        steps.append(AgentStep(
-            decision=RetrievalDecision.REFORMULATE,
-            query=reformulated,
-            results=step2_results,
-            reasoning=f"Reformulated query: {reformulated}"
-        ))
+        steps.append(
+            AgentStep(
+                decision=RetrievalDecision.REFORMULATE,
+                query=reformulated,
+                results=step2_results,
+                reasoning=f"Reformulated query: {reformulated}",
+            )
+        )
 
         # Combine results
         combined = self._combine_results(step1_results, step2_results)
 
         return combined[:k]
 
-    def _simple_retrieve(self, query: str, k: int) -> List[Dict]:
+    def _simple_retrieve(self, query: str, k: int) -> list[Hit]:
         """Simple retrieval using first available retriever."""
         # Use first retriever for now
-        retriever = list(self.retrievers.values())[0] if self.retrievers else None
+        retriever = next(iter(self.retrievers.values())) if self.retrievers else None
 
-        if retriever and hasattr(retriever, 'search'):
+        if retriever and hasattr(retriever, "search"):
             results = retriever.search(query, k)
-            return [{'doc_id': r.doc_id, 'score': r.score} for r in results]
+            return [{"doc_id": r.doc_id, "score": r.score} for r in results]
 
         return []
 
@@ -109,22 +121,21 @@ class AgenticRetriever:
             return query + " " + query  # duplicate for emphasis (hacky but works sometimes)
         return query
 
-    def _combine_results(self, *result_lists: List[Dict]) -> List[Dict]:
+    def _combine_results(self, *result_lists: list[Hit]) -> list[Hit]:
         """Combine results from multiple steps, removing duplicates."""
         seen = set()
         combined = []
 
         for results in result_lists:
             for r in results:
-                if r['doc_id'] not in seen:
-                    seen.add(r['doc_id'])
+                if r["doc_id"] not in seen:
+                    seen.add(r["doc_id"])
                     combined.append(r)
 
         # Sort by score
-        combined.sort(key=lambda x: x.get('score', 0), reverse=True)
+        combined.sort(key=lambda x: x["score"], reverse=True)
         return combined
 
-    def get_steps(self) -> List[Dict]:
+    def get_steps(self) -> list[dict[str, object]]:
         """Get the reasoning steps (for debugging/transparency)."""
-        # This would be populated during retrieval
-        return []
+        return [asdict(step) for step in self.steps]

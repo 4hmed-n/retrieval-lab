@@ -1,102 +1,43 @@
-// tree-structured retrieval
-// instead of flat list, organize docs in a hierarchy
-// makes retrieval faster for large corpora
+"""Balanced document tree with deterministic lexical ranking."""
 
-import type { Document } from './corpus';
+from __future__ import annotations
 
-export interface TreeNode {
-  id: string;
-  children: TreeNode[];
-  documents: Document[];
-  centroid: number[];  // average embedding
-}
+from dataclasses import dataclass
+from heapq import nlargest
 
-export interface TreeConfig {
-  maxLeafSize: number;  // max docs per leaf
-  maxDepth: number;
-}
+from retrieval_lab.corpus import Document
 
-export const DEFAULT_TREE_CONFIG: TreeConfig = {
-  maxLeafSize: 50,
-  maxDepth: 10,
-};
 
-/**
- * Build a simple tree from documents.
- *
- * This is a very basic implementation. Real tree retrieval uses:
- * - KD-trees
- * - Ball trees
- * - HNSW graphs
- *
- * This just splits by first letter for demo purposes.
- */
-export function buildTree(documents: Document[], config: TreeConfig = DEFAULT_TREE_CONFIG): TreeNode {
-  const root: TreeNode = {
-    id: 'root',
-    children: [],
-    documents: [],
-    centroid: [],
-  };
+@dataclass(frozen=True)
+class TreeNode:
+    documents: tuple[Document, ...]
+    children: tuple[TreeNode, ...]
+    terms: frozenset[str]
 
-  // group by first letter of first word
-  const groups = new Map<string, Document[]>();
 
-  for (const doc of documents) {
-    const firstChar = (doc.text[0] || 'other').toLowerCase();
-    if (!groups.has(firstChar)) {
-      groups.set(firstChar, []);
-    }
-    const group = groups.get(firstChar);
-    if (group) {
-      group.push(doc);
-    }
-  }
+def build_tree(documents: list[Document], max_leaf_size: int = 50) -> TreeNode:
+    """Build a tree whose term sets allow skipping irrelevant subtrees."""
+    if max_leaf_size < 1:
+        raise ValueError("max_leaf_size must be positive")
+    if len(documents) <= max_leaf_size:
+        terms = frozenset(term for doc in documents for term in doc.text.casefold().split())
+        return TreeNode(tuple(documents), (), terms)
+    mid = len(documents) // 2
+    left = build_tree(documents[:mid], max_leaf_size)
+    right = build_tree(documents[mid:], max_leaf_size)
+    return TreeNode((), (left, right), left.terms | right.terms)
 
-  // create child nodes
-  for (const [char, docs] of groups) {
-    if (docs.length > config.maxLeafSize) {
-      // split further (recursively, but lets not go too deep)
-      const child = buildTree(docs, { ...config, maxDepth: config.maxDepth - 1 });
-      child.id = char;
-      root.children.push(child);
-    } else {
-      root.children.push({
-        id: char,
-        children: [],
-        documents: docs,
-        centroid: [],
-      });
-    }
-  }
 
-  return root;
-}
+def search_tree(node: TreeNode, query: str, k: int = 10) -> list[Document]:
+    """Rank matching documents by distinct query terms."""
+    terms = set(query.casefold().split())
+    if k <= 0 or terms.isdisjoint(node.terms):
+        return []
+    candidates = list(node.documents)
+    for child in node.children:
+        candidates.extend(search_tree(child, query, k))
 
-/**
- * Search tree for relevant documents.
- */
-export function searchTree(node: TreeNode, query: string, k: number = 10): Document[] {
-  const results: Document[] = [];
+    def score(doc: Document) -> int:
+        return len(terms.intersection(doc.text.casefold().split()))
 
-  // if leaf node, search documents
-  if (node.children.length === 0) {
-    // simple keyword match
-    for (const doc of node.documents) {
-      if (doc.text.toLowerCase().includes(query.toLowerCase())) {
-        results.push(doc);
-      }
-    }
-    return results.slice(0, k);
-  }
-
-  // otherwise search children
-  for (const child of node.children) {
-    const childResults = searchTree(child, query, k);
-    results.push(...childResults);
-
-    if (results.length >= k) break;
-  }
-
-  return results.slice(0, k);
-}
+    return nlargest(k, (doc for doc in candidates if score(doc)), key=score)

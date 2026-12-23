@@ -7,8 +7,8 @@ The idea: if initial results are poor, reformulate query and try again.
 This is a simplified version - real implementations use LLMs for evaluation.
 """
 
-from typing import List, Dict, Tuple
 from dataclasses import dataclass
+from typing import Protocol
 
 
 @dataclass
@@ -16,6 +16,10 @@ class RetrievalResult:
     doc_id: str
     score: float
     text: str
+
+
+class SearchBackend(Protocol):
+    def search(self, query: str, k: int) -> list[RetrievalResult]: ...
 
 
 class SelfCorrectingRetriever:
@@ -30,12 +34,14 @@ class SelfCorrectingRetriever:
     5. Combine results
     """
 
-    def __init__(self, base_retriever, max_retries: int = 2, quality_threshold: float = 0.3):
+    def __init__(
+        self, base_retriever: SearchBackend, max_retries: int = 2, quality_threshold: float = 0.3
+    ) -> None:
         self.base_retriever = base_retriever
         self.max_retries = max_retries
         self.quality_threshold = quality_threshold
 
-    def retrieve(self, query: str, k: int = 10) -> List[RetrievalResult]:
+    def retrieve(self, query: str, k: int = 10) -> list[RetrievalResult]:
         """
         Retrieve with self-correction.
         """
@@ -47,7 +53,7 @@ class SelfCorrectingRetriever:
             results = self.base_retriever.search(current_query, k)
 
             # evaluate quality
-            quality = self._evaluate_quality(results, query)
+            quality = self._evaluate_quality(results)
 
             if quality >= self.quality_threshold or attempt == self.max_retries:
                 # good enough or last attempt
@@ -69,7 +75,7 @@ class SelfCorrectingRetriever:
         unique_results.sort(key=lambda x: x.score, reverse=True)
         return unique_results[:k]
 
-    def _evaluate_quality(self, results: List[RetrievalResult], query: str) -> float:
+    def _evaluate_quality(self, results: list[RetrievalResult]) -> float:
         """
         Simple quality evaluation.
         Real implementation would use LLM or more sophisticated metrics.
@@ -86,7 +92,7 @@ class SelfCorrectingRetriever:
         # simple heuristic: if top score is good, quality is good
         return (top_score + avg_score) / 2
 
-    def _reformulate_query(self, query: str, results: List[RetrievalResult]) -> str:
+    def _reformulate_query(self, query: str, results: list[RetrievalResult]) -> str:
         """
         Reformulate query based on poor results.
         Simple approach: add terms from low-scoring results.

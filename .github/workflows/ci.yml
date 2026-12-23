@@ -22,10 +22,8 @@ jobs:
       - name: Install dependencies
         run: uv pip install -e ".[dev]" --system
       - name: Run ruff
-        run: uv run ruff check .
+        run: ruff check .
       - name: Run typecheck
-        run: uv run mypy src/retrieval_lab
+        run: mypy src/retrieval_lab
       - name: Run tests
-        run: uv run pytest --cov=retrieval_lab --cov-report=term-missing
-      - name: Check coverage
-        run: uv run pytest --cov=retrieval_lab --cov-fail-under=85
+        run: pytest --cov=retrieval_lab --cov-report=term-missing

@@ -121,7 +121,12 @@ def ndcg_at_k(ranked: Sequence[str], relevance: Relevance, k: int) -> float:
     ideal = idcg_at_k(relevance, k)
     if ideal == 0.0:
         return 0.0
-    gains = [float(relevance.get(doc_id, 0.0)) for doc_id in ranked[:k]]
+    # A repeated result consumes a rank but cannot earn the same gain twice.
+    seen: set[str] = set()
+    gains = []
+    for doc_id in ranked[:k]:
+        gains.append(0.0 if doc_id in seen else max(0.0, float(relevance.get(doc_id, 0.0))))
+        seen.add(doc_id)
     return dcg_at_k(gains, k) / ideal
 
 
